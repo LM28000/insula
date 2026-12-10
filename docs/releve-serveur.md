@@ -19,6 +19,10 @@ Avec `MODE=publier`, le conteneur fait ensuite ce que faisait la routine :
 
 La lecture des descriptions (vendu loué, loyer, travaux…) demande un modèle de langue : elle reste à une routine Claude, qui n'a plus que cela à faire (`fiches.py a-lire`, puis `lu`).
 
+## Incidents
+
+- **1er–10 décembre 2026** : l'envoi des fiches de Nantes (6,7 Mo) dans Supabase a dépassé le temps accordé à une requête (`statement timeout`). Le relevé s'est arrêté avant `sync.sh`, en laissant `index.html` et `sw.js` modifiés ; `git pull --rebase` a ensuite refusé de tourner chaque nuit. Depuis : fiches en morceaux de 2,5 Mo au plus (`tools/supabase_annonces.py`), et `releve-docker.sh` remet ces deux fichiers en état avant `git pull`. Le même jour, le certificat du proxy de la maison était refusé par Cloudflare (erreur 526), ce qui coupait aussi le VPN.
+
 ## Les fichiers sur le serveur
 
 | Où | Quoi |

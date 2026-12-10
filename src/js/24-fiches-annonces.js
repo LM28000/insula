@@ -19,7 +19,8 @@ function ficheOf(ck,suf){const c=FD[ck]; if(c) return c[adId(suf)]||null; if(FIC
 function ficheLoad(ck){if(FICHES||FDL[ck]||!ck) return; FDL[ck]=1;
  /* annonces privées : les fiches complètes d'une ville sont lues dans Supabase quand on en a besoin (25-annonces-cloud.js) ;
     si la lecture échoue, la fiche dit qu'elle n'est pas relevée et on réessaie une minute plus tard */
- if(FPRIV){if(typeof sbAnn!=="function"){FD[ck]={}; return;} sbAnn("select=cle,data,maj&cle=eq."+encodeURIComponent("fiches-"+ck),["fiches-"+ck]).then(rows=>{const d=Array.isArray(rows)&&rows[0]&&rows[0].data;
+ if(FPRIV){if(typeof sbAnn!=="function"){FD[ck]={}; return;} sbAnn("select=cle,data,maj&cle=in.("+["","~1","~2","~3"].map(x=>encodeURIComponent("fiches-"+ck+x)).join(",")+")",["fiches-"+ck]).then(rows=>{   /* grandes villes : en morceaux (tools/supabase_annonces.py) */
+   const R=Array.isArray(rows)?rows.filter(r=>r&&r.data&&typeof r.data==="object"):[], d=R.some(r=>r.cle==="fiches-"+ck)?Object.assign({},...R.map(r=>r.data)):null;
    FD[ck]=d&&typeof d==="object"?d:{}; if(!d) setTimeout(()=>{delete FD[ck]; delete FDL[ck];},60000); ficheRefresh(ck);}); return;}
  fetch("data/fiches/"+encodeURIComponent(ck)+".json").then(r=>r.ok?r.json():{}).catch(()=>({})).then(j=>{FD[ck]=j&&typeof j==="object"?j:{}; ficheRefresh(ck);});}
 function ficheRefresh(ck){document.querySelectorAll("[data-fwait]").forEach(el=>{const [c,...r]=el.dataset.fwait.split("|"); if(c!==ck) return; const s=r.join("|"), f=ficheOf(c,s); const sm=el.closest("details.fsec"); if(sm&&sm.querySelector(".fss")) sm.querySelector(".fss").textContent=ficheSum(f,s); el.outerHTML=f?ficheHtml(c,s,f):ficheNone(s);});}
