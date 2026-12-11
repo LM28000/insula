@@ -41,7 +41,7 @@ async function annoncesCloud(){const code=typeof sbCode==="function"?sbCode():""
  Object.keys(ADSRAW).forEach(k=>delete ADSRAW[k]); Object.assign(ADSRAW,ads);
  if(by.hist){Object.keys(HIST).forEach(k=>delete HIST[k]); Object.assign(HIST,by.hist);}
  if(by.ficx){Object.keys(FICX).forEach(k=>delete FICX[k]); Object.assign(FICX,by.ficx);}
- Object.keys(by).filter(k=>k.startsWith("fiches-")).forEach(k=>{const ck=k.slice(7).split("~")[0]; FD[ck]=Object.assign(FD[ck]||{},by[k]);});   /* morceaux d'une grande ville rassemblés */
+ Object.keys(by).filter(k=>k.startsWith("fiches-")).forEach(k=>{const ck=k.slice(7).split("--")[0]; FD[ck]=Object.assign(FD[ck]||{},by[k]);});   /* morceaux d'une grande ville rassemblés */
  if(typeof V2CITY==="function"&&V2CITY()) ficheLoad(V2CITY());   /* les fiches de la ville affichée, en avance */
  adsPrep(); loyerRecal(); ADSCLOUD=ads.iso||true;
  [typeof ADSV!=="undefined"&&ADSV].forEach(o=>o&&Object.keys(o).forEach(k=>delete o[k]));

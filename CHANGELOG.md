@@ -5,7 +5,7 @@ Les grandes étapes du site. Le détail de chaque changement est dans l'historiq
 ## 10 décembre 2026 — Le relevé reprend
 
 - Du 2 au 10 décembre, aucun relevé n'a été publié. Le 1er décembre, les fiches de Nantes (6,7 Mo) ont dépassé le temps qu'accorde Supabase à une requête ; le relevé s'est arrêté en laissant la page construite, qui bloquait la mise à jour du dépôt les nuits suivantes.
-- Les fiches d'une grande ville partent maintenant dans Supabase en morceaux de 2,5 Mo au plus (`fiches-<ville>`, `fiches-<ville>~1`…), que la page rassemble. Un relevé arrêté en route ne bloque plus les suivants.
+- Les fiches d'une grande ville partent maintenant dans Supabase en morceaux de 2,5 Mo au plus (`fiches-<ville>`, `fiches-<ville>--1`…), que la page rassemble. Un relevé arrêté en route ne bloque plus les suivants.
 
 ## 23 novembre 2026 — La routine retrouve le résumé de la nuit
 

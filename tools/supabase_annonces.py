@@ -45,7 +45,7 @@ def rows():
 
 
 # fiches d'une grande ville en plusieurs lignes : le 1er décembre 2026, les 6,7 Mo des fiches de Nantes ont dépassé le temps accordé
-# à une requête par Supabase (statement timeout). Au-delà de 2,5 Mo, la ville est coupée en morceaux « fiches-<ville> », « fiches-<ville>~1 »…
+# à une requête par Supabase (statement timeout). Au-delà de 2,5 Mo, la ville est coupée en morceaux « fiches-<ville> », « fiches-<ville>--1 »…
 # (4 au plus), chaque annonce toujours dans le même (selon son identifiant). Les morceaux inutiles sont envoyés vides, pour ne pas laisser
 # traîner une ancienne copie. La page (24-fiches-annonces.js, 25-annonces-cloud.js) et pull les rassemblent.
 PART_MAX, PART_TAILLE = 4, 2_500_000
@@ -55,7 +55,7 @@ def parts(ck, c):
     if n == 1 and len(json.dumps(c, ensure_ascii=False)) < PART_TAILLE * 0.6: return [("fiches-" + ck, c)]
     P = [{} for _ in range(n)]
     for k, v in c.items(): P[zlib.crc32(str(k).encode()) % n][k] = v
-    return [("fiches-" + ck + (f"~{i}" if i else ""), P[i] if i < n else {}) for i in range(PART_MAX)]
+    return [("fiches-" + ck + (f"--{i}" if i else ""), P[i] if i < n else {}) for i in range(PART_MAX)]
 
 
 def call(method, url, key, code, body=None, prefer=None):
@@ -90,8 +90,8 @@ def main():
         put("data/annoncesdata.js", "const ADS=" + json.dumps(by["ads"], ensure_ascii=False, separators=(",", ":")) + ";\n")
         put("data/historique.js", "const HIST=" + json.dumps(by.get("hist", {}), ensure_ascii=False, separators=(",", ":")) + ";\n")
         F = {}
-        for k, v in by.items():   # morceaux d'une même ville rassemblés (« fiches-nantes », « fiches-nantes~1 »…)
-            if k.startswith("fiches-") and isinstance(v, dict): F.setdefault(k[7:].split("~")[0], {}).update(v)
+        for k, v in by.items():   # morceaux d'une même ville rassemblés (« fiches-nantes », « fiches-nantes--1 »…)
+            if k.startswith("fiches-") and isinstance(v, dict): F.setdefault(k[7:].split("--")[0], {}).update(v)
         for ck, v in F.items(): put(f"data/fiches/{ck}.json", json.dumps(v, ensure_ascii=False, separators=(",", ":")))
         if "resume" in by: put("data/prive/resume-du-jour.json", json.dumps(by["resume"], ensure_ascii=False))
         print(json.dumps({"ecrits": out}, ensure_ascii=False, indent=1)); return
