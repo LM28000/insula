@@ -2,6 +2,11 @@
 
 Les grandes étapes du site. Le détail de chaque changement est dans l'historique git, où les messages de commit sont rédigés. Les notes de l'app Android sont dans son propre dépôt.
 
+## 11 décembre 2026 — Historique des prix en morceaux
+
+- Les morceaux de fiches s'appellent `fiches-<ville>--1`… : la table n'accepte pas le « ~ », ce qui avait encore arrêté les relevés des 10 et 11 décembre.
+- L'historique des prix (4,3 Mo) dépassait à son tour le temps accordé par Supabase : il part en morceaux `hist`, `hist--1`…, que la page et `pull` rassemblent. L'app Android 1.2.0 ne lit que le premier.
+
 ## 10 décembre 2026 — Le relevé reprend
 
 - Du 2 au 10 décembre, aucun relevé n'a été publié. Le 1er décembre, les fiches de Nantes (6,7 Mo) ont dépassé le temps qu'accorde Supabase à une requête ; le relevé s'est arrêté en laissant la page construite, qui bloquait la mise à jour du dépôt les nuits suivantes.

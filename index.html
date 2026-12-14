@@ -2983,14 +2983,15 @@ async function sbLit(table,q,code){
  return null;}
 async function annoncesCloud(){const code=typeof sbCode==="function"?sbCode():""; if(!SB.url||window.claude) return;
  if(code) try{const c=await caches.open("studio-annonces"); await c.delete(new Request(SB.url.replace(/\/$/,"")+"/rest/v1/annonces?select=cle,data,maj&g="+encodeURIComponent(code.slice(0,4))));}catch(_){}   /* l'ancienne copie complète (34 Mo) */
- const rows=await sbAnn("select=cle,data,maj&cle=in.(ads,hist,ficx)",["ads","hist","ficx"]);
+ const HK=["hist","hist--1","hist--2","hist--3"], rows=await sbAnn("select=cle,data,maj&cle=in.(ads,"+HK.join(",")+",ficx)",["ads","hist","ficx"]);
  if(!Array.isArray(rows)||!rows.length) return;
  const by={}; rows.forEach(x=>{if(x&&x.cle&&x.data&&typeof x.data==="object") by[x.cle]=x.data;});
  const ads=by.ads; if(!ads||typeof ads!=="object") return;
  /* la copie la plus récente gagne (la page publique peut avoir des annonces plus fraîches que Supabase, ou l'inverse) */
  if(ADSRAW.iso&&ads.iso&&ads.iso<ADSRAW.iso&&!ADSRAW.prive) return;
  Object.keys(ADSRAW).forEach(k=>delete ADSRAW[k]); Object.assign(ADSRAW,ads);
- if(by.hist){Object.keys(HIST).forEach(k=>delete HIST[k]); Object.assign(HIST,by.hist);}
+ if(by.hist){Object.keys(HIST).forEach(k=>delete HIST[k]);   /* historique en morceaux (supabase_annonces.py, hist_parts) rassemblés */
+  HK.forEach(k=>Object.entries(by[k]||{}).forEach(([v,lv])=>{if(!lv||typeof lv!=="object"){HIST[v]=lv; return;} const o=HIST[v]=HIST[v]||{}; Object.entries(lv).forEach(([t,a])=>{o[t]=a&&typeof a==="object"&&!Array.isArray(a)?Object.assign(o[t]||{},a):a;});}));}
  if(by.ficx){Object.keys(FICX).forEach(k=>delete FICX[k]); Object.assign(FICX,by.ficx);}
  Object.keys(by).filter(k=>k.startsWith("fiches-")).forEach(k=>{const ck=k.slice(7).split("--")[0]; FD[ck]=Object.assign(FD[ck]||{},by[k]);});   /* morceaux d'une grande ville rassemblés */
  if(typeof V2CITY==="function"&&V2CITY()) ficheLoad(V2CITY());   /* les fiches de la ville affichée, en avance */

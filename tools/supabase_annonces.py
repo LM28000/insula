@@ -36,7 +36,7 @@ def rows():
             for b in [v] + list((v.get("t") or {}).values()):
                 ids |= {str(a[3]).split("/")[-1] for a in b.get("ventes", [])} | {str(a[4]).split("/")[-1] for a in b.get("ads", [])}
     sys.path.insert(0, os.path.join(R, "tools")); from fiches import ficx_tous
-    out = [("ads", ads), ("hist", hist), ("ficx", ficx_tous(fich, ids))]
+    out = [("ads", ads)] + hist_parts(hist) + [("ficx", ficx_tous(fich, ids))]
     for ck, c in fich.items(): out += parts(ck, c)
     # résumé de la nuit (écrit par tools/releve.mjs sur le serveur), pour la routine Claude du Mac (tools/matin-mac.sh le reprend)
     rp = os.path.join(R, "data/prive/resume-du-jour.json")
@@ -56,6 +56,31 @@ def parts(ck, c):
     P = [{} for _ in range(n)]
     for k, v in c.items(): P[zlib.crc32(str(k).encode()) % n][k] = v
     return [("fiches-" + ck + (f"--{i}" if i else ""), P[i] if i < n else {}) for i in range(PART_MAX)]
+
+
+# historique des prix ({ville: {l|v: {annonce: …}}}) coupé de même : le 11 décembre 2026, ses 4,3 Mo dépassaient le temps accordé.
+# « hist » garde le premier morceau (l'app Android 1.2.0, qui ne lit que lui, y voit une partie de l'historique), puis « hist--1 »…
+def hist_parts(h):
+    import zlib, math
+    n = min(PART_MAX, max(1, math.ceil(len(json.dumps(h, ensure_ascii=False).encode("utf-8")) / PART_TAILLE)))
+    P = [{} for _ in range(PART_MAX)]
+    for ville, lv in h.items():
+        if not isinstance(lv, dict): P[0][ville] = lv; continue
+        for t, ann in lv.items():
+            if not isinstance(ann, dict): P[0].setdefault(ville, {})[t] = ann; continue
+            for k, v in ann.items(): P[zlib.crc32(str(k).encode()) % n].setdefault(ville, {}).setdefault(t, {})[k] = v
+    return [("hist" + (f"--{i}" if i else ""), P[i]) for i in range(PART_MAX)]
+
+
+def hist_join(by):
+    H = {}
+    for k in ["hist"] + [f"hist--{i}" for i in range(1, PART_MAX)]:
+        for ville, lv in (by.get(k) or {}).items():
+            if not isinstance(lv, dict): H[ville] = lv; continue
+            for t, ann in lv.items():
+                if isinstance(ann, dict): H.setdefault(ville, {}).setdefault(t, {}).update(ann)
+                else: H.setdefault(ville, {})[t] = ann
+    return H
 
 
 def call(method, url, key, code, body=None, prefer=None):
@@ -88,7 +113,7 @@ def main():
             if os.path.exists(p) and not force: out.append(rel + " (gardé)"); return
             os.makedirs(os.path.dirname(p), exist_ok=True); open(p, "w", encoding="utf-8").write(txt); out.append(rel)
         put("data/annoncesdata.js", "const ADS=" + json.dumps(by["ads"], ensure_ascii=False, separators=(",", ":")) + ";\n")
-        put("data/historique.js", "const HIST=" + json.dumps(by.get("hist", {}), ensure_ascii=False, separators=(",", ":")) + ";\n")
+        put("data/historique.js", "const HIST=" + json.dumps(hist_join(by), ensure_ascii=False, separators=(",", ":")) + ";\n")
         F = {}
         for k, v in by.items():   # morceaux d'une même ville rassemblés (« fiches-nantes », « fiches-nantes--1 »…)
             if k.startswith("fiches-") and isinstance(v, dict): F.setdefault(k[7:].split("--")[0], {}).update(v)
