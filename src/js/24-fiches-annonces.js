@@ -99,7 +99,8 @@ function prixAnormal(suf){if(!ANOM){ANOM=new Set(); ABAS=new Set(); if(typeof AD
  return ANOM.has(suf);}
 /* prix très bas, sans être anormal (de 25 à 40 % des ventes réelles de la ville pour le type) : gardé dans le calcul, signalé « à vérifier » */
 function prixBas(suf){prixAnormal(suf); return !!(ABAS&&ABAS.has(suf));}
-const horsCalcul=suf=>{const f=ficx(suf); return !!(f&&f.fl&&f.fl.some(k=>k==="serv"||k==="viager"||k==="nonloc"))||prixAnormal(suf);};
+const horsCalcul=suf=>{const f=ficx(suf), e=typeof ecOf==="function"?ecOf(suf):null; if(e&&e.r!=="loyer") return true;   /* écartée à la main (24f-ecarts.js) */
+ return !!(f&&f.fl&&f.fl.some(k=>k==="serv"||k==="viager"||k==="nonloc"))||prixAnormal(suf);};
 
 /* ce que Claude a lu dans la description (tools/fiches.py lu) : loyer d'un bien vendu loué, travaux, taxe foncière.
    Règles : loyer actuel du bail en cours à la place de l'estimation (charges ajoutées s'il est hors charges) ; travaux à prévoir et travaux votés

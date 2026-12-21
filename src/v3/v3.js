@@ -604,6 +604,7 @@
    ${cmpCard(L0)}
    ${L0.length?`${ph?steps:""}<div class="v2chips">${n.des?`<span class="v2pill warn">${n.des} à trancher</span>`:""}${n.att?`<span class="v2pill">${n.att} en attente d'un avis</span>`:""}${n.acc?`<span class="v2pill ok">${n.acc} d'accord</span>`:""}${L0.length>1&&CMPS.size<2?`<span class="v2sub">Cochez 2 à 4 biens pour les comparer.</span>`:""}</div>`:""}
    ${body}
+   ${ecListe()}
    ${nOut?`<p class="v2sub">${nOut} bien${nOut>1?"s":""} écarté${nOut>1?"s":""}, qui ne ${nOut>1?"s'affichent":"s'affiche"} plus ici.</p>`:""}
    ${!sbCode()?`<div class="v2card"><h2>À plusieurs</h2><p class="v2sub">Sans code de groupe, cette liste reste dans ce navigateur. Créez votre groupe, ou entrez son code, dans Réglages, puis invitez les autres.</p><div><button type="button" class="v2btn" data-v2tab="reglages">Ouvrir Réglages</button></div></div>`:""}</div>`;}
  /* comparer 2 à 4 biens suivis, côte à côte ; la meilleure valeur de chaque ligne en gras */
@@ -757,6 +758,27 @@
    <div class="v2tw v2offx"><table class="v2t v2tight"><thead><tr><th class="r">Offre</th><th class="r">Rendement 15 ans</th><th class="r">Cash-flow</th><th class="r">Mensualité</th></tr></thead><tbody>${rows}</tbody></table></div>
    ${bb?`<div class="v2f"><label for="v2cpd">Date du compromis</label><input type="date" id="v2cpd" value="${esc(cpd)}" data-suivi="${esc(bb.id)}|compromis"></div>${cpd?`<ol style="margin:0;padding-left:20px;line-height:1.8">${suiviSteps(bb).filter(x=>x.d&&x.k!=="offre"&&x.k!=="reponse").map(x=>`<li>${esc(x.l)} : ${esc(dateTxt(x.d))}</li>`).join("")}</ol>`:`<p class="v2sub">Indiquez la date du compromis pour voir les échéances jusqu'à l'acte (communes à ${nous()}, comme dans le suivi de l'achat).</p>`}`:""}</div>`;}
  /* la visite : les points de la grille de visite de nos biens (visite.check), communs à deux */
+ /* ---------- écarter une annonce (24f-ecarts.js) : la raison, et le vrai loyer s'il est connu ---------- */
+ function ecDlg(ck,suf){document.querySelectorAll(".v2dlg").forEach(x=>x.remove()); const e=ecOf(suf)||{}, d=document.createElement("div"); d.className="v2dlg";
+  const opt=(k,l,sub)=>`<label class="v3eco"><input type="radio" name="v3ecr" value="${k}"${(e.r||"serv")===k?" checked":""}><span><b>${l}</b><small>${sub}</small></span></label>`;
+  d.innerHTML=`<form class="v2dlgb" role="dialog" aria-modal="true" aria-labelledby="v3eT"><h2 id="v3eT" class="v2h1">Écarter cette annonce</h2><p class="v2sub">Pour ${esc(nous())}, sur tous vos appareils. Vous pourrez la remettre depuis Nos biens.</p>
+   <fieldset class="v3ecf"><legend class="v2sub">Pourquoi ?</legend>
+   ${opt("serv","Résidence gérée","étudiante, seniors, de tourisme, avec bail commercial : le calcul de l'outil ne s'y applique pas")}
+   ${opt("loyer","Le vrai loyer est connu","l'annonce reste dans les listes, calculée avec ce loyer")}
+   <div class="v3ecl"><label for="v3eL">Loyer charges comprises</label><input id="v3eL" type="number" inputmode="decimal" min="1" step="1" value="${e.r==="loyer"&&e.l?e.l:""}" placeholder="montant"><select id="v3eP" aria-label="Période"><option value="1">par mois</option><option value="3">par trimestre</option><option value="12">par an</option></select></div>
+   ${opt("autre","Pas pour nous","elle n'apparaît plus dans les listes ni les classements")}</fieldset>
+   <div class="v2bar"><span class="v2sp"></span><button type="button" class="v2btn" data-v2cx>Annuler</button><button type="submit" class="v2btn pri">Écarter</button></div></form>`;
+  document.body.appendChild(d); const f=d.querySelector("form"), L=$("v3eL"), maj=()=>{const r=(f.querySelector("[name=v3ecr]:checked")||{}).value; d.querySelector(".v3ecl").hidden=r!=="loyer"; f.querySelector("[type=submit]").textContent=r==="loyer"?"Enregistrer le loyer":"Écarter";};
+  maj(); f.addEventListener("change",maj); d.addEventListener("click",ev=>{if(ev.target.closest("[data-v2cx]")||ev.target===d) d.remove();});
+  f.addEventListener("submit",async ev=>{ev.preventDefault(); const r=(f.querySelector("[name=v3ecr]:checked")||{}).value; if(!ECR[r]) return; const v={r,v:ck};
+   if(r==="loyer"){const m=Math.round((+String(L.value).replace(",","."))/(+$("v3eP").value||1)); if(!(m>0&&m<20000)){L.focus(); toast("Indiquez le loyer charges comprises."); return;} v.l=m;}
+   d.remove(); if(await ecSet(suf,v)) toast(r==="loyer"?`Loyer enregistré : ${eur(v.l)} par mois charges comprises.`:"Annonce écartée. Elle est dans Nos biens, en bas, si vous voulez la remettre.");});}
+ /* Nos biens : les annonces écartées, repliées en bas, pour les rouvrir ou les remettre */
+ function ecListe(){const E=Object.entries(ECARTS); if(!E.length) return ""; E.sort((a,b)=>String(b[1].le).localeCompare(String(a[1].le)));
+  const row=([suf,e])=>{const ck=e.v, a=ck&&ADS[ck]&&(ADS[ck].ventes||[]).find(x=>x[3]===suf);
+   const t=a?`${keur(a[2])} · ${String(a[0]).replace(".",",")} m² · ${esc(cityName(ck))}`:`${ck?esc(cityName(ck))+" · ":""}plus en vente`;
+   return `<li><span>${a?`<button type="button" class="v2lnk" data-v2open="v|${esc(ck)}|${esc(suf)}">${t}</button>`:t}<small>${esc(ECR[e.r])}${e.r==="loyer"?` (${eur(e.l)}/mois)`:""}${e.par?" · "+esc(e.par):""}${e.le?" · "+esc(dateTxt(e.le)):""}</small></span><button type="button" class="v2btn sm" data-v3remet="${esc(suf)}">Remettre</button></li>`;};
+  return `<details class="v2card v3ecs"><summary><b>Annonces écartées</b> <small>${E.length}</small></summary><ul>${E.map(row).join("")}</ul></details>`;}
  function visite(b,id,bb){const r=calcBien(b), y=r.x, tv=r.V?r.V.travaux:null, ck=bb&&(bb.visite||{}).check||{};
   const nT=CHECK.reduce((s,g)=>s+g[1].length,0), nOk=Object.values(ck).filter(v=>v==="oui").length, nKo=Object.values(ck).filter(v=>v==="non").length, nV=Object.values(ck).filter(v=>v==="oui"||v==="non").length;
   if(!bb) return `<div class="v2sec"><h3>Visite</h3><p class="v2sub" style="margin:0">La grille de visite (${nT} points, documents à demander) se remplit à deux sur un bien suivi.</p><div><button type="button" class="v2btn" data-v2star="${esc(b.ville)}|${esc(b.suf||"")}">☆ Suivre ce bien</button></div></div>`;
@@ -773,6 +795,7 @@
   const hero=ph?`<button type="button" class="v3fph" data-v2photos="${esc(b.ville)}|${esc(psuf)}" aria-label="Voir les photos en grand"><img src="${esc(ph)}" alt="" referrerpolicy="no-referrer" onerror="this.closest('.v3fph').remove()"><span class="v2fthn">${pn>1?`${pn} photos`:"agrandir"}</span></button>`:"";
   const badges=(R.kind==="v"&&srcCle(R.suf)!=="bienici"?`<span class="v2pill" title="annonce relevée sur le site des notaires">annonce des notaires</span>`:"")+(R.kind==="v"?ficheBadges(R.suf,true)||"":"");
   const head=`<h2 class="v2ft">${keur(+b.prix)} · ${esc(tit)}</h2><p class="v2sub">${esc(cityName(b.ville))}${qn?" · quartier "+esc(qn):""}${ann&&qn&&ann!==qn?` <span title="nom du secteur dans l'annonce">(« ${esc(ann)} » dans l'annonce)</span>`:""} · ${eur(+b.prix/(+b.surface||1))}/m²${dpe?" · DPE "+esc(dpe):""} ${R.kind==="v"?_vuBadgesF("v",R.ck,R.suf):""}</p>${badges?`<div class="v2chips">${badges}</div>`:""}`;
+  const ec=R.kind==="v"?ecOf(R.suf):null, ecb=ec?`<div class="v3ecart" role="note"><p>${ecTxt(ec)}</p><div class="v2bar"><button type="button" class="v2btn sm" data-v3ecart="${esc(R.ck)}|${esc(R.suf)}">Modifier</button><button type="button" class="v2btn sm" data-v3remet="${esc(R.suf)}">Remettre</button></div></div>`:R.kind==="v"?`<p class="v3ecq"><button type="button" class="v2lnk" data-v3ecart="${esc(R.ck)}|${esc(R.suf)}">Résidence gérée, loyer faux ? Écarter cette annonce</button></p>`:"";
   const nd=typeof docsN==="function"?docsN(b):0;
   const deux=bb?`<div class="v2sec v2adeux"><h3>À deux</h3><div class="v2vrow"><b>${esc(me||"Vous")}</b>${me?voteBtns(bb,me):`<button type="button" class="v2btn sm" data-v2tab="reglages">Votre prénom, dans Réglages</button>`}</div>${oth.map(o=>`<div class="v2vrow"><b>${esc(o)}</b>${voteTxt(bb,o)}</div>`).join("")}</div>`:"";
   const suivi=bb?`<div class="v2bar">${R.kind==="b"?stPill(b):""}<button type="button" class="v2btn sm" data-fiche="${esc(bb.id)}">Fiche à emporter</button>${R.kind==="b"?`<button type="button" class="v2btn sm" data-unshort="${esc(b.id)}">Ne plus suivre</button>`:""}</div>`:"";
@@ -783,7 +806,7 @@
    ou:pos+(t?`<div><button type="button" class="v2btn sm" data-v2open="q|${esc(b.ville)}|${esc(t.code)}">Fiche du quartier ${esc(t.name)} ›</button></div>`:""),
    achat:deux+suivi+offre(b,id,bb)+(nd?docsBlock(b,bb):"")+visite(b,id,bb)};
   const actions=`${R.kind==="v"&&!on?`<button type="button" class="v2btn pri" data-v2star="${R.ck}|${esc(R.suf)}" aria-pressed="false">☆ Suivre ce bien</button>`:`<button type="button" class="v2btn v3suivi" data-v3go="achat" aria-label="Suivi : ouvrir « Si on y va ? »">★ Suivi · ${esc(bb&&bb.statut||"à voir")}</button>`}${b.url?`<a class="v2btn" href="${esc(b.url)}" target="_blank" rel="noopener">Voir l'annonce ↗</a>`:""}`;
-  return {kind:"v",obj:b,title:`${keur(+b.prix)} · ${cityName(b.ville)}`,city:b.ville,hero,head,x,hc,attn,S,sum,extra,actions,share:`${keur(+b.prix)} · ${tit} · ${cityName(b.ville)}${qn?" ("+qn+")":""} : ${pctS(x.irr)} sur 15 ans, ${sgn(x.cf)} par mois`};}
+  return {kind:"v",obj:b,title:`${keur(+b.prix)} · ${cityName(b.ville)}`,city:b.ville,hero,head:head+ecb,x,hc,attn,S,sum,extra,actions,share:`${keur(+b.prix)} · ${tit} · ${cityName(b.ville)}${qn?" ("+qn+")":""} : ${pctS(x.irr)} sur 15 ans, ${sgn(x.cf)} par mois`};}
  /* documents à demander (24e-documents.js) : cochés à deux sur un bien suivi, mêmes cases que la grille de visite */
  function docsBlock(b,bb){const G=docsList(b), ck=bb?((bb.visite||{}).check||{}):{}, all=G.flatMap(g=>g[1]), n=all.length, got=all.filter(([k])=>ck[k]==="oui").length, ko=all.filter(([k])=>ck[k]==="non").length;
   return `<div class="v2sec v2docs" id="v2docs" tabindex="-1"><h3>Documents à demander</h3><p class="v2sub" style="margin:0">${bb?`${got} reçu${got>1?"s":""} sur ${n}${ko?` · <b style="color:var(--bad)">${ko} problème${ko>1?"s":""}</b> (grille de visite)`:""} · cochez un document reçu, pour ${nous()}`:`D'après l'annonce et le registre des copropriétés. Sur un bien suivi, vous les cochez à deux.`}</p>
@@ -804,6 +827,7 @@
     extra:{argent:`<p class="v2sub" style="margin:0">${note}</p>`+argentX(x,cz(x)),risques:attn,quartiers:quart}};}
   return null;}
  function qGo(k,focus){const fe=$("v2fiche"), q=fe&&fe.querySelector(`details.v3q[data-v3q="${k}"]`); if(!q) return; FQO.o.add(k); q.open=true;
+  if(!window.__qtous) fe.querySelectorAll("details.v3q[open]").forEach(o=>{if(o!==q){o.open=false; FQO.o.delete(o.dataset.v3q);}});   /* une seule ouverte (sauf dans les tests, __qtous), fermées avant de calculer le défilement */
   const hh=(fe.querySelector(".v2fh")||{}).offsetHeight||0, fo=focus&&$(focus);
   if(fo){fo.scrollIntoView({block:"center"}); fo.focus({preventScroll:true}); return;}
   fe.scrollTop=Math.max(0,q.offsetTop-hh-8); const su=q.querySelector("summary"); if(su) su.focus({preventScroll:true});}
@@ -813,14 +837,17 @@
   const AL=attnL(F.attn); let QS={}; try{QS=typeof fqSum==="function"?fqSum(F.kind,F.obj):{};}catch(_){}
   const Q=(typeof fqList==="function"?fqList(F.kind):[]).map(([k,l,ss])=>[k,l,F.kind==="c"&&k==="marche"?ss.filter(s=>s!=="ann"):ss]);
   const sumDe=(k,ss)=>{if(k==="risques"){const r=AL.length?`${AL.length} point${AL.length>1?"s":""} à regarder`:"rien de bloquant repéré"; return QS[k]?`${r} · ${QS[k]}`:r;} return QS[k]||ss.map(s=>F.sum[s]).filter(Boolean).slice(0,2).join(" · ");};
-  const qs=Q.map(([k,l,ss])=>{const body=(F.extra[k]||"")+ss.map(s=>F.S[s]||"").join(""); if(!body.trim()) return ""; const sm=sumDe(k,ss);
-   return `<details class="v3q" data-v3q="${k}"${FQO.o.has(k)?" open":""}><summary><span><b>${l}</b>${sm?`<small>${sm}</small>`:""}</span><svg class="v3chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary><div class="v3qb">${body}</div></details>`;}).join("");
+  /* une question ouverte à la fois ; en bas de chacune, la suivante (21 décembre 2026 : on se perdait entre les questions ouvertes) */
+  const QB=Q.map(([k,l,ss])=>[k,l,ss,(F.extra[k]||"")+ss.map(s=>F.S[s]||"").join("")]).filter(q=>q[3].trim());
+  const qs=QB.map(([k,l,ss,body],i)=>{const sm=sumDe(k,ss), nx=QB[i+1];
+   return `<details class="v3q" data-v3q="${k}"${FQO.o.has(k)?" open":""}><summary><span><b>${l}</b>${sm?`<small>${sm}</small>`:""}</span><svg class="v3chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary><div class="v3qb">${body}<div class="v3qn">${nx?`<button type="button" class="v2btn sm" data-v3qnext="${nx[0]}">Question suivante : ${nx[1]} ›</button>`:`<button type="button" class="v2btn sm" data-v3qclose="${k}">Refermer</button>`}</div></div></details>`;}).join("");
   const att=AL.length?`<div class="v3att"><h3>À regarder</h3><ul>${AL.slice(0,3).map(([c,tx])=>`<li class="${c}">${tx}</li>`).join("")}</ul>${AL.length>3?`<button type="button" class="v2lnk" data-v3go="risques">et ${AL.length-3} autre${AL.length>4?"s":""} : « Qu'est-ce qui peut mal tourner ? »</button>`:""}</div>`:"";
   const L=grp(V.sel)?navList():[], i=L.indexOf(V.sel), nav=i>=0&&L.length>1?`<span class="v2nav"><button type="button" class="v2btn sm" data-v2nav="-1" aria-label="Annonce précédente"${i?"":" disabled"}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg></button><span class="v2sub mono">${i+1} sur ${L.length}</span><button type="button" class="v2btn sm" data-v2nav="1" aria-label="Annonce suivante"${i<L.length-1?"":" disabled"}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button></span>`:"";
   el.dataset.half="0"; el.dataset.kind=F.kind; el.hidden=false;
   el.innerHTML=`<div class="v2fh"><button type="button" class="v2btn sm v3ret" data-v2close aria-label="${!PH()&&onMap()?"Fermer la fiche et revenir à la liste":"Retour"}">${CHEVL}<span>${PH()?"Retour":onMap()?"Liste":"Fermer"}</span></button><b>${esc(F.title)}</b>${nav}<button type="button" class="v2btn sm v2lien" data-v2lien aria-label="Partager cette fiche" title="Partager"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg></button></div>
    <div class="v2fb">${F.hero||""}<div class="v3fhead">${F.head}${F.x&&F.x.irr!=null?chiffres(F.x,F.hc):""}${F.top||""}${att}</div>
    <div class="v3qs">${qs}</div>${F.S.src?`<div class="v3src">${F.S.src}</div>`:""}<p class="v2sub v3disc">Estimations faites à partir de sources publiques : ce n'est ni un conseil financier, ni un conseil fiscal.</p></div>${F.actions?`<div class="v3fact">${F.actions}</div>`:""}`;
+  el.style.setProperty("--fhh",((el.querySelector(".v2fh")||{}).offsetHeight||52)+"px");
   if(M) requestAnimationFrame(()=>M.resize());}
  /* l'écran d'avant la fiche : ville et vue de la liste, défilement, cadrage de la carte ; rendu à la fermeture */
  let RET=null;
@@ -1014,13 +1041,27 @@
  /* l'app recalcule (type, scénario, hypothèses, liste partagée, annonces reçues) : la v2 suit */
  const _render=render; render=function(){_render.apply(this,arguments); FEED=null; refresh(); if(onMap()) drawMap(); document.querySelectorAll(".v2dlg .v2couvt").forEach(e=>{e.outerHTML=couv();});};
  document.addEventListener("biens",()=>{FEED=null; refresh();});   /* la liste commune a changé (11-nos-biens.js) */
+ document.addEventListener("click",e=>{const t=e.target.closest&&e.target.closest("[data-v3ecart],[data-v3remet]"); if(!t) return; e.preventDefault();
+  if(t.dataset.v3ecart){const [ck,...r]=t.dataset.v3ecart.split("|"); ecDlg(ck,r.join("|")); return;}
+  ecSet(t.dataset.v3remet,null).then(ok=>{if(ok) toast("Annonce remise dans les listes.");});});
  /* liens des fiches : une annonce s'ouvre dans la fiche, une location sur Bien'ici, « toutes les sources » dans Réglages */
  document.addEventListener("click",e=>{const a=e.target.closest&&e.target.closest("#v2fiche [data-ad], #v2fiche [data-opensrc]"); if(!a) return; const inner=e.target.closest("button,a,input,select"); if(inner&&inner!==a) return; e.preventDefault();
   if(a.dataset.opensrc!=null){V.tab="reglages"; V.popen.meth=true; V.sel=null; save(); show(); const s=$("sources"); if(s){s.open=true; s.scrollIntoView({block:"start"});} return;}
   const [k,ck,...r]=a.dataset.ad.split("|"), id=r.join("|"); if(k==="v") openSel(`v|${ck}|${id}`); else if(k==="l") window.open(ADURL+id,"_blank","noopener");});
  addEventListener("resize",()=>{if(M) M.resize();});
  document.addEventListener("toggle",e=>{const d=e.target; if(d.matches&&d.matches("details[data-v3pc]")){V.popen[d.dataset.v3pc]=d.open; save();}
-  if(d.matches&&d.matches("#v2fiche details.v3q")){if(d.open) FQO.o.add(d.dataset.v3q); else FQO.o.delete(d.dataset.v3q);}},true);
+  if(d.matches&&d.matches("#v2fiche details.v3q")){const fe=$("v2fiche");
+   if(d.open){FQO.o.add(d.dataset.v3q); if(!window.__qtous) fe.querySelectorAll("details.v3q[open]").forEach(o=>{if(o!==d){o.open=false; FQO.o.delete(o.dataset.v3q);}});
+    if(QUSER===d){QUSER=null; qTop(d);}}
+   else {FQO.o.delete(d.dataset.v3q); if(QUSER===d){QUSER=null; qTop(d,true);}}}},true);
+ /* la question touchée (titre, « Question suivante », « Refermer ») : seule elle fait défiler la fiche, pas celles qu'on ferme autour */
+ let QUSER=null;
+ function qTop(d,seul){const fe=$("v2fiche"), hh=(fe.querySelector(".v2fh")||{}).offsetHeight||0, y=Math.max(0,d.offsetTop-hh-8);
+  if(!seul||fe.scrollTop>y) fe.scrollTo({top:y,behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"});}
+ document.addEventListener("click",e=>{const t=e.target.closest&&e.target.closest("#v2fiche details.v3q>summary,[data-v3qnext],[data-v3qclose]"); if(!t) return;
+  const fe=$("v2fiche"); if(t.matches("summary")){QUSER=t.parentNode; return;}
+  e.preventDefault(); const k=t.dataset.v3qnext||t.dataset.v3qclose, q=fe&&fe.querySelector(`details.v3q[data-v3q="${k}"]`); if(!q) return;
+  QUSER=q; q.open=!!t.dataset.v3qnext; if(t.dataset.v3qnext){const su=q.querySelector("summary"); if(su) su.focus({preventScroll:true});}});
  /* passage ordinateur ↔ téléphone (fenêtre redimensionnée, téléphone tourné) : la barre du périmètre change de forme */
  {let ph0=PH(); addEventListener("resize",()=>{if(PH()!==ph0){ph0=PH(); refresh();}});}
 

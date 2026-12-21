@@ -15,7 +15,7 @@ async function mlRoutes(p) {
 (async () => {
   const b = await chromium.launch();
   // __tab(k) : les anciens onglets dans la nouvelle structure (carte, annonces, villes : Explorer ; budget : Projet)
-  const MISS = []; { const nc = b.newContext.bind(b); b.newContext = async o => { const c = await nc(o); c.on('console', m => { const t = m.text(); if (t.startsWith('__miss ')) MISS.push(t.slice(7)); }); await c.addInitScript(() => { window.__qall = () => document.querySelectorAll('#v2fiche details.v3q').forEach(d => { d.open = true; }); window.__cl = s => { const e = document.querySelector(s); if (e) e.click(); else console.warn('__miss ' + s); return !!e; }; window.__tab = k => {
+  const MISS = []; { const nc = b.newContext.bind(b); b.newContext = async o => { const c = await nc(o); c.on('console', m => { const t = m.text(); if (t.startsWith('__miss ')) MISS.push(t.slice(7)); }); await c.addInitScript(() => { window.__qall = () => { window.__qtous = true; document.querySelectorAll('#v2fiche details.v3q').forEach(d => { d.open = true; }); }; window.__cl = s => { const e = document.querySelector(s); if (e) e.click(); else console.warn('__miss ' + s); return !!e; }; window.__tab = k => {
       const q = s => document.querySelector(s), cl = s => { const e = q(s); if (e) e.click(); return !!e; };
       if (k === 'carte') { cl('[data-v2tab="explorer"]'); cl('[data-v3view="carte"]'); if (!q('#v3scope [data-v2city=""]')) { cl('[data-v3obj="villes"]'); cl('[data-v3nav="villes"]'); } return; }
       if (k === 'annonces' || k === 'villes') { cl('[data-v2tab="explorer"]'); cl('[data-v3view="liste"]'); if (q('#v3scope [data-v2city=""]')) cl('#v3scope [data-v2city=""]'); cl(`[data-v3obj="${k}"]`); cl(`[data-v3nav="${k}"]`); return; }
@@ -137,6 +137,36 @@ async function mlRoutes(p) {
     const mp = await p.evaluate(() => ({n: V2MAPN.conc, d: V2MAP().getLayer('p-conc') ? V2MAP().queryRenderedFeatures({layers: ['p-conc']}).length : -1, leg: /résidence étudiante/.test(document.getElementById('v2mleg').textContent)}));
     ok('résidences et chantiers · carte : résidences et projets dessinés de près, avec leur légende', mp.n > 0 && mp.d > 0 && mp.leg, JSON.stringify(mp));
     ok('résidences et chantiers · sans erreur', errs.length === 0, errs.join(' | '));
+    await c.close(); }
+  // fiche d'une annonce : une question ouverte à la fois, « Question suivante » ; écarter (vrai loyer au trimestre, résidence gérée) puis remettre
+  { const c = await b.newContext({viewport: {width: 1300, height: 850}}); const p = await c.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message));
+    await p.route('**/cdnjs.cloudflare.com/**', r => r.abort()); await p.route(/apicarto|overpass/, r => r.abort()); await mlRoutes(p);
+    await p.goto(URL); await p.waitForTimeout(2000); await p.click('.v2dlg button[type=submit]'); await p.waitForTimeout(500);
+    const open = s => p.evaluate(s => { const bt = document.createElement('button'); bt.dataset.v2open = s; document.getElementById('v2mlist').appendChild(bt); bt.click(); bt.remove(); }, s);
+    const ad = await p.evaluate(() => { const a = ADS.rennes.ventes.find(a => !horsCalcul(a[3]) && calcBien(Object.assign(venteBien('rennes', a), {kind: 'v', suf: a[3]})).x.irr != null); return {suf: a[3], sel: 'v|rennes|' + a[3]}; });
+    await open(ad.sel); await p.waitForTimeout(800);
+    await p.click('#v2fiche details.v3q[data-v3q="cher"]>summary'); await p.waitForTimeout(300); await p.click('#v2fiche details.v3q[data-v3q="loue"]>summary'); await p.waitForTimeout(500);
+    const q1 = await p.evaluate(() => { const o = [...document.querySelectorAll('#v2fiche details.v3q[open]')]; const s = o[0] && o[0].querySelector('summary'); return {open: o.map(d => d.dataset.v3q), pos: s ? getComputedStyle(s).position : '', nx: !!(o[0] && o[0].querySelector('[data-v3qnext]'))}; });
+    ok('fiche · une seule question ouverte à la fois, son titre collé en haut, « Question suivante » en bas', q1.open.join() === 'loue' && q1.pos === 'sticky' && q1.nx, JSON.stringify(q1));
+    await p.click('#v2fiche details.v3q[data-v3q="loue"] [data-v3qnext]'); await p.waitForTimeout(600);
+    const q2 = await p.evaluate(() => [...document.querySelectorAll('#v2fiche details.v3q[open]')].map(d => d.dataset.v3q).join());
+    ok('fiche · « Question suivante » ouvre la question d\'après et referme celle-ci', q2 === 'argent', q2);
+    await p.click('#v2fiche .v3ecq [data-v3ecart]'); await p.waitForTimeout(300);
+    await p.check('.v2dlg input[name=v3ecr][value=loyer]'); await p.fill('#v3eL', '1200'); await p.selectOption('#v3eP', '3'); await p.click('.v2dlg button[type=submit]'); await p.waitForTimeout(800);
+    const e1 = await p.evaluate(s => { const a = ADS.rennes.ventes.find(a => a[3] === s), r = calcBien(Object.assign(venteBien('rennes', a), {kind: 'v', suf: s})), row = JSON.parse(localStorage.getItem('biens-local') || '[]').find(x => x.kind === 'ecarts');
+      return {e: ECARTS[s], rent: r.V ? [r.V.loyer.v, r.V.loyer.src].join() : '', hc: horsCalcul(s), row: !!row && row.short === false, banner: (document.querySelector('#v2fiche .v3ecart') || {}).innerText || ''}; }, ad.suf);
+    ok('écarter · vrai loyer : 1 200 € par trimestre devient 400 € par mois (charges comprises) dans le calcul, l\'annonce reste dans les listes', e1.e && e1.e.r === 'loyer' && e1.e.l === 400 && e1.rent === '400,saisi' && !e1.hc && /400/.test(e1.banner), JSON.stringify(e1));
+    ok('écarter · une seule ligne spéciale dans la liste commune, masquée des anciennes versions (short:false)', e1.row && await p.evaluate(() => BIENS.every(b => b.titre !== 'annonces écartées')), String(e1.row));
+    await p.click('#v2fiche .v3ecart [data-v3ecart]'); await p.waitForTimeout(300); await p.check('.v2dlg input[name=v3ecr][value=serv]'); await p.click('.v2dlg button[type=submit]'); await p.waitForTimeout(800);
+    const e2 = await p.evaluate(s => ({hc: horsCalcul(s), r: (ECARTS[s] || {}).r}), ad.suf);
+    ok('écarter · résidence gérée : hors calcul, comme si l\'outil l\'avait repérée', e2.hc && e2.r === 'serv', JSON.stringify(e2));
+    await p.evaluate(() => __cl('#v2fiche [data-v2close]')); await p.waitForTimeout(300); await p.evaluate(() => __tab('biens')); await p.waitForTimeout(800);
+    const e3 = await p.evaluate(() => { const d = document.querySelector('#v2p-biens .v3ecs'); if (d) d.open = true; return d ? d.innerText : ''; });
+    ok('écarter · Nos biens : la liste des annonces écartées, avec la raison', /Annonces écartées/.test(e3) && /résidence gérée/.test(e3), e3.slice(0, 200));
+    await p.evaluate(() => { document.querySelector('#v2p-biens .v3ecs').open = true; __cl('#v2p-biens .v3ecs [data-v3remet]'); }); await p.waitForTimeout(800);
+    const e4 = await p.evaluate(s => ({n: Object.keys(ECARTS).length, hc: horsCalcul(s), list: !!document.querySelector('#v2p-biens .v3ecs')}), ad.suf);
+    ok('écarter · Remettre : l\'annonce revient dans les listes et le calcul', e4.n === 0 && !e4.hc && !e4.list, JSON.stringify(e4));
+    ok('écarter et questions · sans erreur', errs.length === 0, errs.join(' | '));
     await c.close(); }
   // zone tendue, étudiants, revente, bruit : fiche de ville, fiche d'une annonce de Rennes, bien à son adresse près d'une voie rapide
   { const c = await b.newContext({viewport: {width: 1300, height: 850}}); const p = await c.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message));
@@ -373,7 +403,7 @@ async function mlRoutes(p) {
       if (dev === 'tel') {   // fiche : les cinq onglets visibles ; Annonces : cash-flow sur sa ligne, tri ; Nos biens en lignes
         if (await p.evaluate(() => document.getElementById('v2fiche').hidden)) { await p.evaluate(() => __cl('#v3liste [data-v2open^="v|"]')); await p.waitForTimeout(600); }   // revenir à l'Ouest ferme la fiche
         ok('insula tel · fiche : sept questions, chacune avec sa ligne de faits, rien ne dépasse en largeur', await p.evaluate(() => { const f = document.getElementById('v2fiche'), Q = [...f.querySelectorAll('details.v3q')];
-          return Q.length === 7 && Q.every(q => !!q.querySelector('summary small')) && f.scrollWidth <= f.clientWidth + 1; }), await p.evaluate(() => [...document.querySelectorAll('#v2fiche details.v3q summary')].map(s => s.innerText.replace(/\s+/g, ' ')).join(' | ')));
+          return Q.length === 7 && Q.every(q => !!q.querySelector('summary small')) && f.scrollWidth <= f.clientWidth + 1; }), await p.evaluate(() => { const f = document.getElementById('v2fiche'), Q = [...f.querySelectorAll('details.v3q')], w = [...f.querySelectorAll('*')].filter(e => e.getBoundingClientRect().right > f.getBoundingClientRect().right + 1).slice(0, 3).map(e => e.tagName + '.' + e.className + ' ' + (e.innerText || '').slice(0, 40)); return JSON.stringify({n: Q.length, sans: Q.filter(q => !q.querySelector('summary small')).map(q => q.dataset.v3q), sw: f.scrollWidth, cw: f.clientWidth, w}); }));
         ok('insula tel · Annonces : le cash-flow a sa ligne, entière', await p.evaluate(() => { const C = [...document.querySelectorAll('#v3liste .v2row .v2cfl')]; return C.length > 2 && C.every(c => c.scrollWidth <= c.clientWidth + 1); }));
         const prix = () => p.evaluate(() => [...document.querySelectorAll('#v3liste .v2row > b')].slice(0, 6).map(b => parseFloat(b.textContent.replace(',', '.'))));
         await p.evaluate(() => { const s = document.querySelector('#v3liste [data-v2sortm]'); s.value = 'p|1'; s.dispatchEvent(new Event('change', {bubbles: true})); }); await p.waitForTimeout(500);

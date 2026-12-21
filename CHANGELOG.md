@@ -2,6 +2,12 @@
 
 Les grandes étapes du site. Le détail de chaque changement est dans l'historique git, où les messages de commit sont rédigés. Les notes de l'app Android sont dans son propre dépôt.
 
+## 21 décembre 2026 — Écarter une annonce, une question à la fois
+
+- Fiche d'une annonce : « Résidence gérée, loyer faux ? Écarter cette annonce ». Trois raisons : résidence gérée (hors calcul, comme si l'outil l'avait repérée), vrai loyer connu (l'annonce reste, calculée avec ce loyer, saisi par mois, trimestre ou an), pas pour nous (hors des listes). Partagé avec le groupe, dans une seule ligne de la liste commune ; les annonces écartées se retrouvent et se remettent en bas de Nos biens.
+- Fiche : une seule question ouverte à la fois ; son titre reste collé en haut pendant la lecture ; « Question suivante » en bas de chacune.
+- « Lire la suite » montre toute la description (le début disparaissait à l'ouverture).
+
 ## 11 décembre 2026 — Historique des prix en morceaux
 
 - Les morceaux de fiches s'appellent `fiches-<ville>--1`… : la table n'accepte pas le « ~ », ce qui avait encore arrêté les relevés des 10 et 11 décembre.
