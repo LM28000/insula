@@ -357,7 +357,6 @@ details.qmeth>summary{cursor:pointer;color:var(--muted);font-size:.82rem}
 .fgal img{display:block;height:120px;width:160px;object-fit:cover}
 .fdesc{white-space:pre-line;font-size:.9rem;line-height:1.5;margin:4px 0 6px;overflow-wrap:anywhere}
 .fdmore{margin:0 0 8px}.fdmore>summary{cursor:pointer;color:var(--accent);font-size:.88rem;font-weight:600}
-.fdesc:has(+.fdmore[open]){display:none}
 /* téléphone : 16 px au moins dans les champs, sinon iOS zoome la page à chaque saisie */
 @media (pointer:coarse){input:not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea{font-size:16px!important}}
 .hh{margin:18px 0 8px;font-size:.8rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}.hh small{font-weight:600;text-transform:none;letter-spacing:0;margin-left:6px}
