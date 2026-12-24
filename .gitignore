@@ -22,3 +22,5 @@ data/lecture-du-jour.json
 core.[0-9]*
 # résumé de la nuit copié du serveur (tools/matin-mac.sh), pour la routine
 data/prive/
+# capture d’un relevé arrêté (tools/releve.mjs) : suivie par git, elle bloquait la mise à jour du serveur la nuit suivante (24 décembre 2026)
+data/arret.png

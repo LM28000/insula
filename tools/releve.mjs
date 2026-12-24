@@ -52,12 +52,16 @@ async function lire(url) {
   if (NPAGE++) await pause(8000 + Math.random() * 6000);
   const r = await page.goto(url, {waitUntil: "domcontentloaded", timeout: 45000}).catch(e => ({status: () => 0, err: e}));
   if (r.status() === 403 || r.status() === 429) throw new Refus(`page refusée (${r.status()}) : ${url}`);
-  for (let essai = 0; essai < 2; essai++) {
+  for (let essai = 0; essai < 3; essai++) {
+    /* page restée sur l'écran de chargement jaune deux fois (19, 20 et 23 décembre 2026, une nuit perdue à chaque fois) :
+       une minute de pause et un seul rechargement, puis arrêt ; un refus (403, 429) arrête toujours tout de suite */
+    if (essai === 2) { await pause(60000); const r2 = await page.reload({waitUntil: "domcontentloaded", timeout: 45000}).catch(() => null);
+      if (r2 && (r2.status() === 403 || r2.status() === 429)) throw new Refus(`page refusée (${r2.status()}) : ${url}`); }
     /* les annonces arrivent après la page (script du site) : on les attend, 15 s au plus, puis 1,5 s pour les dernières cartes */
     await page.waitForSelector("article", {timeout: essai ? 20000 : 15000}).catch(() => {}); await pause(1500);
     const o = JSON.parse(await page.evaluate(EXTR));
     if (!o.erreur) return o;
-    if (essai) { await page.screenshot({path: path.join(OUT, "arret.png")}).catch(() => {}); throw new Refus(`${o.erreur} (page : ${url} ; titre : « ${await page.title()} » ; capture : ${path.join(OUT, "arret.png")})`); }
+    if (essai === 2) { await page.screenshot({path: path.join(OUT, "arret.png")}).catch(() => {}); throw new Refus(`${o.erreur} (page : ${url} ; titre : « ${await page.title()} » ; capture : ${path.join(OUT, "arret.png")})`); }
   }
 }
 

@@ -2,6 +2,11 @@
 
 Les grandes étapes du site. Le détail de chaque changement est dans l'historique git, où les messages de commit sont rédigés. Les notes de l'app Android sont dans son propre dépôt.
 
+## 24 décembre 2026 — Relevé : moins de nuits perdues
+
+- Page Bien'ici restée sur son écran de chargement : une minute de pause et un rechargement avant d'arrêter le relevé (trois nuits perdues entre le 19 et le 23 décembre).
+- La capture d'un relevé arrêté (data/arret.png) n'est plus suivie par git : elle empêchait la mise à jour du serveur la nuit suivante.
+
 ## 21 décembre 2026 — Écarter une annonce, une question à la fois
 
 - Fiche d'une annonce : « Résidence gérée, loyer faux ? Écarter cette annonce ». Trois raisons : résidence gérée (hors calcul, comme si l'outil l'avait repérée), vrai loyer connu (l'annonce reste, calculée avec ce loyer, saisi par mois, trimestre ou an), pas pour nous (hors des listes). Partagé avec le groupe, dans une seule ligne de la liste commune ; les annonces écartées se retrouvent et se remettent en bas de Nos biens.
